@@ -13,7 +13,7 @@ import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 import Qt5Compat.GraphicalEffects
 
-Kirigami.AbstractApplicationWindow {
+Kirigami.ApplicationWindow {
     id: root
 
     title: mainText
