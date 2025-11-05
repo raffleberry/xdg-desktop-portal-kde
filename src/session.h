@@ -11,7 +11,6 @@
 
 #include <QAction>
 #include <QDBusPendingReply>
-#include <QDBusVirtualObject>
 #include <QObject>
 #include <QShortcut>
 
@@ -26,10 +25,11 @@ class KGlobalAccelInterface;
 class KGlobalAccelComponentInterface;
 class RemoteDesktopPortal;
 
-class Session : public QDBusVirtualObject
+class Session : public QObject
 {
     Q_OBJECT
     Q_DISABLE_COPY(Session)
+    Q_PROPERTY(uint version READ version CONSTANT)
 public:
     explicit Session(QObject *parent = nullptr, const QString &appId = QString(), const QString &path = QString());
     ~Session() override;
@@ -40,9 +40,6 @@ public:
         GlobalShortcuts = 2,
         InputCapture = 3,
     };
-
-    bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override;
-    QString introspect(const QString &path) const override;
 
     bool close();
     virtual SessionType type() const = 0;
@@ -65,6 +62,13 @@ public:
         return m_appId;
     }
 
+    uint version() const
+    {
+        return 2;
+    }
+
+public Q_SLOTS:
+    void Close();
 Q_SIGNALS:
     void closed();
 

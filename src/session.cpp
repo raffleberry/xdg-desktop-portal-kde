@@ -34,7 +34,7 @@ static QMap<QString, Session *> sessionList;
 using namespace Qt::StringLiterals;
 
 Session::Session(QObject *parent, const QString &appId, const QString &path)
-    : QDBusVirtualObject(parent)
+    : QObject(parent)
     , m_appId(appId)
     , m_path(path)
 {
@@ -42,70 +42,6 @@ Session::Session(QObject *parent, const QString &appId, const QString &path)
 
 Session::~Session()
 {
-}
-
-bool Session::handleMessage(const QDBusMessage &message, const QDBusConnection &connection)
-{
-    Q_UNUSED(connection);
-
-    if (message.path() != m_path) {
-        return false;
-    }
-
-    /* Check to make sure we're getting properties on our interface */
-    if (message.type() != QDBusMessage::MessageType::MethodCallMessage) {
-        return false;
-    }
-
-    qCDebug(XdgSessionKdeSession) << message.interface();
-    qCDebug(XdgSessionKdeSession) << message.member();
-    qCDebug(XdgSessionKdeSession) << message.path();
-
-    if (message.interface() == QLatin1String("org.freedesktop.impl.portal.Session")) {
-        if (message.member() == QLatin1String("Close")) {
-            close();
-            QDBusMessage reply = message.createReply();
-            return connection.send(reply);
-        }
-    } else if (message.interface() == QLatin1String("org.freedesktop.DBus.Properties")) {
-        if (message.member() == QLatin1String("Get")) {
-            if (message.arguments().count() == 2) {
-                const QString interface = message.arguments().at(0).toString();
-                const QString property = message.arguments().at(1).toString();
-
-                if (interface == QLatin1String("org.freedesktop.impl.portal.Session") && property == QLatin1String("version")) {
-                    QList<QVariant> arguments;
-                    arguments << 1;
-
-                    QDBusMessage reply = message.createReply();
-                    reply.setArguments(arguments);
-                    return connection.send(reply);
-                }
-            }
-        }
-    }
-
-    return false;
-}
-
-QString Session::introspect(const QString &path) const
-{
-    QString nodes;
-
-    if (path.startsWith(QLatin1String("/org/freedesktop/portal/desktop/session/"))) {
-        nodes = QStringLiteral(
-            "<interface name=\"org.freedesktop.impl.portal.Session\">"
-            "    <method name=\"Close\">"
-            "    </method>"
-            "<signal name=\"Closed\">"
-            "</signal>"
-            "<property name=\"version\" type=\"u\" access=\"read\"/>"
-            "</interface>");
-    }
-
-    qCDebug(XdgSessionKdeSession) << nodes;
-
-    return nodes;
 }
 
 bool Session::close()
@@ -143,7 +79,7 @@ Session *Session::createSession(QObject *parent, SessionType type, const QString
         break;
     }
 
-    if (sessionBus.registerVirtualObject(path, session, QDBusConnection::VirtualObjectRegisterOption::SubPath)) {
+    if (sessionBus.registerObject(path, session, QDBusConnection::ExportAllContents)) {
         connect(session, &Session::closed, [session, path]() {
             sessionList.remove(path);
             QDBusConnection::sessionBus().unregisterObject(path);
@@ -162,6 +98,11 @@ Session *Session::createSession(QObject *parent, SessionType type, const QString
 Session *Session::getSession(const QString &sessionHandle)
 {
     return sessionList.value(sessionHandle);
+}
+
+void Session::Close()
+{
+    close();
 }
 
 ScreenCastSession::ScreenCastSession(QObject *parent, const QString &appId, const QString &path, const QString &iconName)
