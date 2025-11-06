@@ -38,6 +38,11 @@ Session::Session(QObject *parent, const QString &appId, const QString &path)
     , m_appId(appId)
     , m_path(path)
 {
+    auto sessionBus = QDBusConnection::sessionBus();
+    if (sessionBus.registerObject(path, this, QDBusConnection::ExportAllContents)) {
+        m_valid = true;
+        sessionList.insert(path, this);
+    }
 }
 
 Session::~Session()
@@ -55,44 +60,9 @@ bool Session::close()
     QDBusConnection::sessionBus().unregisterObject(m_path);
 
     deleteLater();
+    m_valid = false;
 
     return result;
-}
-
-Session *Session::createSession(QObject *parent, SessionType type, const QString &appId, const QString &path)
-{
-    QDBusConnection sessionBus = QDBusConnection::sessionBus();
-
-    Session *session = nullptr;
-    switch (type) {
-    case ScreenCast:
-        session = new ScreenCastSession(parent, appId, path, QStringLiteral("media-record"));
-        break;
-    case RemoteDesktop:
-        session = new RemoteDesktopSession(parent, appId, path);
-        break;
-    case GlobalShortcuts:
-        session = new GlobalShortcutsSession(parent, appId, path);
-        break;
-    case InputCapture:
-        session = new InputCaptureSession(parent, appId, path);
-        break;
-    }
-
-    if (sessionBus.registerObject(path, session, QDBusConnection::ExportAllContents)) {
-        connect(session, &Session::closed, [session, path]() {
-            sessionList.remove(path);
-            QDBusConnection::sessionBus().unregisterObject(path);
-            session->deleteLater();
-        });
-        sessionList.insert(path, session);
-        return session;
-    } else {
-        qCDebug(XdgSessionKdeSession) << sessionBus.lastError().message();
-        qCDebug(XdgSessionKdeSession) << "Failed to register session object: " << path;
-        session->deleteLater();
-        return nullptr;
-    }
 }
 
 Session *Session::getSession(const QString &sessionHandle)

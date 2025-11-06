@@ -29,6 +29,7 @@ class Session : public QObject
 {
     Q_OBJECT
     Q_DISABLE_COPY(Session)
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.impl.portal.Session")
     Q_PROPERTY(uint version READ version CONSTANT)
 public:
     explicit Session(QObject *parent = nullptr, const QString &appId = QString(), const QString &path = QString());
@@ -44,7 +45,6 @@ public:
     bool close();
     virtual SessionType type() const = 0;
 
-    static Session *createSession(QObject *parent, SessionType type, const QString &appId, const QString &path);
     static Session *getSession(const QString &sessionHandle);
     template<typename T>
     static T *getSession(const QString &sessionHandle)
@@ -52,6 +52,9 @@ public:
         return qobject_cast<T *>(getSession(sessionHandle));
     }
 
+    /*
+     * The path of the session
+     */
     QString handle() const
     {
         return m_path;
@@ -62,9 +65,20 @@ public:
         return m_appId;
     }
 
+    /*
+     * Internal: For DBus consumption
+     */
     uint version() const
     {
         return 2;
+    }
+
+    /*
+     * Returns if the Session was registered successfully
+     */
+    bool isValid() const
+    {
+        return m_valid;
     }
 
 public Q_SLOTS:
@@ -75,6 +89,9 @@ Q_SIGNALS:
 protected:
     const QString m_appId;
     const QString m_path;
+
+private:
+    bool m_valid = false;
 };
 
 class ScreenCastSession : public Session
