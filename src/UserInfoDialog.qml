@@ -15,25 +15,32 @@ import org.kde.kirigamiaddons.components as KirigamiComponents
 PortalDialog {
     id: root
 
-    property alias name: nameText.text
-    property alias details: detailsText.text
+    required property string realname
+    required property string username
     property alias avatar: avatar.source
+
+    width: Kirigami.Units.gridUnit * 25
+    height: Kirigami.Units.gridUnit * 40
 
     ColumnLayout {
         spacing: Kirigami.Units.largeSpacing
 
+        Item {
+            Layout.fillHeight: true
+        }
+
         KirigamiComponents.Avatar {
             id: avatar
 
-            readonly property int size: 4 * Kirigami.Units.gridUnit
+            readonly property int size: 8 * Kirigami.Units.gridUnit
 
             Layout.preferredWidth: size
             Layout.preferredHeight: size
             Layout.alignment: Qt.AlignBottom | Qt.AlignHCenter
         }
 
-        Kirigami.Heading {
-            id: nameText
+        component Heading: Kirigami.Heading {
+            visible: text.length > 0
 
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignTop
@@ -42,13 +49,22 @@ PortalDialog {
             Layout.fillWidth: true
         }
 
-        QQC2.Label {
-            id: detailsText
+        Heading {
+            level: 1
+            text: root.realname
+        }
 
-            wrapMode: Text.WordWrap
+        Heading {
+            // Take away the spacing here so things look a bit more packed since they are related information.
+            Layout.topMargin: -parent.spacing
 
-            Layout.alignment: Qt.AlignBottom
-            Layout.fillWidth: true
+            level: 2
+            text: root.username
+            color: Kirigami.Theme.disabledTextColor
+        }
+
+        Item {
+            Layout.fillHeight: true
         }
     }
 
