@@ -550,6 +550,33 @@ uint FileChooserPortal::SaveFile(const QDBusObjectPath &handle,
         currentFile = decodeFileName(options.value(QStringLiteral("current_file")).toByteArray());
     }
 
+    // auto rename if file already exists
+    if (!currentFolder.isEmpty() && !currentName.isEmpty()) {
+        QString folderPath = currentFolder;
+        QString baseName = QFileInfo(currentName).completeBaseName();
+        QString suffix = QFileInfo(currentName).suffix();
+        QString candidateName = currentName;
+        int counter = 1;
+
+        // Construct the full file path
+        QString fullPath = QDir(folderPath).filePath(candidateName);
+
+        // Loop until we find a non-existing filename
+        while (QFile::exists(fullPath)) {
+            candidateName = QStringLiteral("%1 (%2)").arg(baseName).arg(counter);
+            if (!suffix.isEmpty()) {
+                candidateName += QStringLiteral(".%1").arg(suffix);
+            }
+            fullPath = QDir(folderPath).filePath(candidateName);
+            counter++;
+        }
+
+        if (candidateName != currentName) {
+            qCDebug(XdgDesktopPortalKdeFileChooser) << "Auto-renamed to:" << candidateName;
+            currentName = candidateName;
+        }
+    }
+
     const auto [filters, currentFilter] = ExtractFilters(options);
 
     if (isMobile()) {

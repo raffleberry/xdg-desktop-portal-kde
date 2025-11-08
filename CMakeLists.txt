@@ -64,7 +64,7 @@ find_package(KF6 ${KF6_MIN_VERSION} REQUIRED
     Crash
 )
 
-find_package(KWayland ${PROJECT_DEP_VERSION} REQUIRED)
+find_package(KWayland 6.3.4 REQUIRED)
 
 ecm_find_qmlmodule(org.kde.iconthemes 1.0)
 ecm_find_qmlmodule(org.kde.plasma.workspace.dialogs 1.0)
